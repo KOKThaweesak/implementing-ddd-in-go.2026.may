@@ -3,6 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"implementing-ddd-in-go/pricecalculation"
 	"implementing-ddd-in-go/pricecalculation/domain"
@@ -51,24 +52,34 @@ func (h *Handler) CalculatePrice(w http.ResponseWriter, r *http.Request) {
 		droppedFractions = append(droppedFractions, droppedFraction)
 	}
 
+	// Parse visit date from request
+	visitDate := time.Now()
+	if req.Date != "" {
+		if parsedDate, err := time.Parse(time.RFC3339, req.Date); err == nil {
+			visitDate = parsedDate
+		} else {
+			h.logger.Warn().Str("date", req.Date).Msg("failed to parse visit date, using current time")
+		}
+	}
+
 	var calculatedPrice pricecalculation.CalculatedPrice
 
-	// Try to get visitor info for city-aware pricing
+	// Try to get visitor info for city-aware pricing with additional fee logic
 	if h.pricecalculationCtx != nil && h.pricecalculationCtx.GetVisitorByID != nil {
 		visitor, err := h.pricecalculationCtx.GetVisitorByID(req.PersonID)
 		if err != nil {
 			h.logger.Error().Err(err).Str("person_id", req.PersonID).Msg("failed to get visitor")
-			// Fall back to default pricing
-			visit := pricecalculation.NewVisit(req.PersonID, req.VisitID, droppedFractions)
-			calculatedPrice = pricecalculation.CalculatePrice(visit)
+			// Fall back to default pricing with fee logic
+			visit := pricecalculation.NewVisitWithDate(req.PersonID, req.VisitID, droppedFractions, domain.ExternalVisitor{}, visitDate)
+			calculatedPrice = pricecalculation.CalculatePriceWithAdditionalFee(visit, h.pricecalculationCtx, visitDate)
 		} else {
-			// Use city-aware pricing
-			visit := pricecalculation.NewVisitWithVisitor(req.PersonID, req.VisitID, droppedFractions, visitor)
-			calculatedPrice = pricecalculation.CalculatePriceForVisitorCity(visit)
+			// Use city-aware pricing with additional fee logic
+			visit := pricecalculation.NewVisitWithDate(req.PersonID, req.VisitID, droppedFractions, visitor, visitDate)
+			calculatedPrice = pricecalculation.CalculatePriceForVisitorCityWithAdditionalFee(visit, h.pricecalculationCtx, visitDate)
 		}
 	} else {
 		// Fall back to default pricing if context is not available
-		visit := pricecalculation.NewVisit(req.PersonID, req.VisitID, droppedFractions)
+		visit := pricecalculation.NewVisitWithDate(req.PersonID, req.VisitID, droppedFractions, domain.ExternalVisitor{}, visitDate)
 		calculatedPrice = pricecalculation.CalculatePrice(visit)
 	}
 

@@ -2,7 +2,9 @@ package pricecalculation_test
 
 import (
 	"testing"
+	"time"
 
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 
 	"implementing-ddd-in-go/pricecalculation"
@@ -75,4 +77,51 @@ func TestCalculatePrice_DefaultPricing(t *testing.T) {
 	assert.Equal(t, "1", calculatedPrice.VisitID)
 	assert.Equal(t, 7.35, calculatedPrice.PriceAmount)
 	assert.Equal(t, "USD", calculatedPrice.PriceCurrency)
+}
+
+func TestCalculatePriceWithAdditionalFee_NoFeeOn1stVisit(t *testing.T) {
+	// arrange
+	greenWaste, _ := domain.NewFractionTypeFromString(domain.GreenWaste)
+	fractions := []domain.DroppedFraction{
+		domain.NewDroppedFraction(greenWaste, domain.NewWeightFromKG(10)),
+	}
+	visit := pricecalculation.NewVisit("Squirrel Gus", "visit-1", fractions)
+
+	ctx := pricecalculation.NewContext(zerolog.Logger{})
+	ctx.Initialize(func(id string) (domain.ExternalVisitor, error) { return domain.ExternalVisitor{}, nil })
+
+	visitDate := time.Date(2024, 5, 15, 0, 0, 0, 0, time.UTC)
+
+	// act
+	calculatedPrice := pricecalculation.CalculatePriceWithAdditionalFee(visit, ctx, visitDate)
+
+	// assert - base price with no surcharge (1st visit)
+	assert.Equal(t, "Squirrel Gus", calculatedPrice.PersonID)
+	// 10 kg * $0.10 default price = $1.00
+	assert.Equal(t, 1.00, calculatedPrice.PriceAmount)
+}
+
+func TestCalculatePriceWithAdditionalFee_FeeAppliedOn3rdVisit(t *testing.T) {
+	// arrange
+	greenWaste, _ := domain.NewFractionTypeFromString(domain.GreenWaste)
+	fractions := []domain.DroppedFraction{
+		domain.NewDroppedFraction(greenWaste, domain.NewWeightFromKG(10)),
+	}
+	visit := pricecalculation.NewVisit("Squirrel Gus", "visit-3", fractions)
+
+	ctx := pricecalculation.NewContext(zerolog.Logger{})
+	ctx.Initialize(func(id string) (domain.ExternalVisitor, error) { return domain.ExternalVisitor{}, nil })
+
+	visitDate := time.Date(2024, 5, 15, 0, 0, 0, 0, time.UTC)
+
+	// Record 1st and 2nd visits to trigger fee on 3rd
+	ctx.RecordDroppedVisit("Squirrel Gus", visitDate)
+	ctx.RecordDroppedVisit("Squirrel Gus", visitDate)
+
+	// act
+	calculatedPrice := pricecalculation.CalculatePriceWithAdditionalFee(visit, ctx, visitDate)
+
+	// assert - base price $1.00 + 5% surcharge = $1.05
+	assert.Equal(t, "Squirrel Gus", calculatedPrice.PersonID)
+	assert.Equal(t, 1.05, calculatedPrice.PriceAmount)
 }

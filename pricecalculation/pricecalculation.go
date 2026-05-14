@@ -1,6 +1,10 @@
 package pricecalculation
 
-import "implementing-ddd-in-go/pricecalculation/domain"
+import (
+	"time"
+
+	"implementing-ddd-in-go/pricecalculation/domain"
+)
 
 type CalculatedPrice struct {
 	PersonID      string
@@ -47,4 +51,42 @@ func CalculatePriceForVisitorCity(visit Visit) CalculatedPrice {
 		PriceAmount:   total.Amount(),
 		PriceCurrency: total.Currency(),
 	}
+}
+
+// CalculatePriceWithAdditionalFee calculates price with context-aware additional fee for 3+ drops in same month
+func CalculatePriceWithAdditionalFee(visit Visit, ctx *Context, visitDate time.Time) CalculatedPrice {
+	// Record the dropped visit
+	ctx.RecordDroppedVisit(visit.personID, visitDate)
+
+	// Calculate base price
+	calculatedPrice := CalculatePrice(visit)
+
+	// Check if additional fee should be applied
+	if ctx.ShouldApplyAdditionalFee(visit.personID, visitDate) {
+		// Apply 5% surcharge
+		basePrice := domain.NewPriceFromUSDcents(uint(calculatedPrice.PriceAmount * 100))
+		surchargedPrice := basePrice.ApplySurcharge(5.0)
+		calculatedPrice.PriceAmount = surchargedPrice.Amount()
+	}
+
+	return calculatedPrice
+}
+
+// CalculatePriceForVisitorCityWithAdditionalFee calculates city-aware price with context-aware additional fee
+func CalculatePriceForVisitorCityWithAdditionalFee(visit Visit, ctx *Context, visitDate time.Time) CalculatedPrice {
+	// Record the dropped visit
+	ctx.RecordDroppedVisit(visit.personID, visitDate)
+
+	// Calculate base price with city awareness
+	calculatedPrice := CalculatePriceForVisitorCity(visit)
+
+	// Check if additional fee should be applied
+	if ctx.ShouldApplyAdditionalFee(visit.personID, visitDate) {
+		// Apply 5% surcharge
+		basePrice := domain.NewPriceFromUSDcents(uint(calculatedPrice.PriceAmount * 100))
+		surchargedPrice := basePrice.ApplySurcharge(5.0)
+		calculatedPrice.PriceAmount = surchargedPrice.Amount()
+	}
+
+	return calculatedPrice
 }

@@ -31,3 +31,11 @@ func (p Price) Times(factor uint) Price {
 func (p Price) Equals(other Price) bool {
 	return p.amountInSmallestUnit == other.amountInSmallestUnit
 }
+
+// ApplySurcharge applies a percentage surcharge to the price
+// percentageIncrease is e.g., 5.0 for 5%
+func (p Price) ApplySurcharge(percentageIncrease float64) Price {
+	multiplier := 1.0 + (percentageIncrease / 100.0)
+	newAmount := uint(float64(p.amountInSmallestUnit) * multiplier)
+	return Price{amountInSmallestUnit: newAmount}
+}

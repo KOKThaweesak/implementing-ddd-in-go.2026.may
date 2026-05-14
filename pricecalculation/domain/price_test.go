@@ -43,3 +43,18 @@ func TestPrice_Times(t *testing.T) {
 
 	assert.Equal(t, 3.00, result.Amount())
 }
+
+func TestPrice_ApplySurcharge_5Percent(t *testing.T) {
+	price := domain.NewPriceFromUSDcents(1000) // $10.00
+	result := price.ApplySurcharge(5.0)        // 5% surcharge
+
+	// $10.00 * 1.05 = $10.50
+	assert.Equal(t, 10.50, result.Amount())
+}
+
+func TestPrice_ApplySurcharge_0Percent(t *testing.T) {
+	price := domain.NewPriceFromUSDcents(1000) // $10.00
+	result := price.ApplySurcharge(0.0)        // 0% surcharge
+
+	assert.Equal(t, 10.00, result.Amount())
+}
