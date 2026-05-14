@@ -50,8 +50,27 @@ func (h *Handler) CalculatePrice(w http.ResponseWriter, r *http.Request) {
 		droppedFraction := domain.NewDroppedFraction(fractionType, weight)
 		droppedFractions = append(droppedFractions, droppedFraction)
 	}
-	visit := pricecalculation.NewVisit(req.PersonID, req.VisitID, droppedFractions)
-	calculatedPrice := pricecalculation.CalculatePrice(visit)
+
+	var calculatedPrice pricecalculation.CalculatedPrice
+
+	// Try to get visitor info for city-aware pricing
+	if h.pricecalculationCtx != nil && h.pricecalculationCtx.GetVisitorByID != nil {
+		visitor, err := h.pricecalculationCtx.GetVisitorByID(req.PersonID)
+		if err != nil {
+			h.logger.Error().Err(err).Str("person_id", req.PersonID).Msg("failed to get visitor")
+			// Fall back to default pricing
+			visit := pricecalculation.NewVisit(req.PersonID, req.VisitID, droppedFractions)
+			calculatedPrice = pricecalculation.CalculatePrice(visit)
+		} else {
+			// Use city-aware pricing
+			visit := pricecalculation.NewVisitWithVisitor(req.PersonID, req.VisitID, droppedFractions, visitor)
+			calculatedPrice = pricecalculation.CalculatePriceForVisitorCity(visit)
+		}
+	} else {
+		// Fall back to default pricing if context is not available
+		visit := pricecalculation.NewVisit(req.PersonID, req.VisitID, droppedFractions)
+		calculatedPrice = pricecalculation.CalculatePrice(visit)
+	}
 
 	resp := calculatePriceResponse{
 		PersonID:      calculatedPrice.PersonID,

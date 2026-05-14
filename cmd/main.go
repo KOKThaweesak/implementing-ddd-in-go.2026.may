@@ -22,12 +22,12 @@ func main() {
 
 	externalVisitors := infrastructure.NewHTTPExternalVisitors(conf.WorkshopServerURL, http.DefaultClient.Do, logger)
 	context := pricecalculation.NewContext(logger)
-	reinitialContext := func () { context.Initialize(externalVisitors.GetVisitorByID) }
+	reinitialContext := func() { context.Initialize(externalVisitors.GetVisitorByID) }
 
 	visitors := infrastructure.NewHTTPExternalVisitors(conf.WorkshopServerURL, http.DefaultClient.Do, logger)
 	_ = pricecalculation.Context{GetVisitorByID: visitors.GetVisitorByID}
 
-	h := handler.New(logger, reinitialContext)
+	h := handler.NewWithContext(logger, reinitialContext, context)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /", h.Status)

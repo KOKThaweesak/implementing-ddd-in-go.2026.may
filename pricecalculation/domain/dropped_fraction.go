@@ -13,26 +13,26 @@ var allowedFractionTypePrices = map[string]Price{
 }
 
 type FractionType struct {
-	name  string
-	price Price
+	Name  string
+	Price Price
 }
 
 func NewFractionTypeFromString(fractionType string) (FractionType, error) {
 	if price, ok := allowedFractionTypePrices[fractionType]; ok {
-		return FractionType{name: fractionType, price: price}, nil
+		return FractionType{Name: fractionType, Price: price}, nil
 	}
 	return FractionType{}, ErrUnknownFractionType
 }
 
 type DroppedFraction struct {
-	weight       Weight
+	Weight       Weight
 	FractionType FractionType
 }
 
 func NewDroppedFraction(fractionType FractionType, weight Weight) DroppedFraction {
-	return DroppedFraction{FractionType: fractionType, weight: weight}
+	return DroppedFraction{FractionType: fractionType, Weight: weight}
 }
 
 func (df DroppedFraction) CalculatePrice() Price {
-	return df.FractionType.price.Times(df.weight.Amount())
+	return df.FractionType.Price.Times(df.Weight.Amount())
 }
