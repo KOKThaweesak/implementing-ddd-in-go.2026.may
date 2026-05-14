@@ -21,3 +21,7 @@ func NewCurrency(value string) (Currency, error) {
 func (c Currency) Equals(other Currency) bool {
 	return c.value == other.value
 }
+
+func (c Currency) String() string {
+	return c.value
+}

@@ -1,0 +1,31 @@
+### Health check
+GET http://localhost:8080/
+Accept: application/json
+
+### Start scenario
+POST http://localhost:8080/startScenario
+Accept: application/json
+Content-Type: application/json
+
+{}
+
+### Calculate price
+POST http://localhost:8080/calculatePrice
+Accept: application/json
+Content-Type: application/json
+
+{
+  "person_id": "Bald Eagle",
+  "visit_id": "1",
+  "date": "2023-07-23",
+  "dropped_fractions": [
+    {
+      "amount_dropped": 15,
+      "fraction_type": "Green waste"
+    },
+    {
+      "amount_dropped": 39,
+      "fraction_type": "Construction waste"
+    }
+  ]
+}

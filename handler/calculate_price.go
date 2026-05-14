@@ -36,7 +36,7 @@ func (h *Handler) CalculatePrice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	visit := pricecalculation.NewVisit(req.PersonID, req.VisitID)
+	visit := pricecalculation.NewVisit(req.PersonID, req.VisitID, parseFractions(req.DroppedFractions))
 	calculatedPrice := pricecalculation.CalculatePrice(visit)
 
 	resp := calculatePriceResponse{
@@ -59,4 +59,12 @@ func (h *Handler) CalculatePrice(w http.ResponseWriter, r *http.Request) {
 		h.logger.Error().Err(err).Msg("failed to write response")
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
+}
+
+func parseFractions(fractions []droppedFraction) []pricecalculation.DroppedFraction {
+	result := make([]pricecalculation.DroppedFraction, 0, len(fractions))
+	for _, f := range fractions {
+		result = append(result, pricecalculation.NewDroppedFraction(f.AmountDropped, f.FractionType))
+	}
+	return result
 }

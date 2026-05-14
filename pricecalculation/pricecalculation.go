@@ -8,10 +8,15 @@ type CalculatedPrice struct {
 }
 
 func CalculatePrice(visit Visit) CalculatedPrice {
+	usd, _ := NewCurrency("USD")
+	total, _ := NewPrice(0, usd)
+	for _, f := range visit.droppedFractions {
+		total, _ = total.Add(f.Price())
+	}
 	return CalculatedPrice{
 		PersonID:      visit.personID,
 		VisitID:       visit.visitID,
-		PriceAmount:   1,
-		PriceCurrency: "USD",
+		PriceAmount:   total.Amount(),
+		PriceCurrency: total.Currency().String(),
 	}
 }
